@@ -116,6 +116,25 @@
         </button>
 
         <button
+          id="open-visits-btn"
+          type="button"
+          class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-medium border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition"
+        >
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Visits</span>
+          <span id="visits-count" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[11px] font-bold rounded-full bg-emerald-600 text-white">0</span>
+        </button>
+
+        <button
+          id="open-auth-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
+        >
+          <i id="auth-btn-icon" data-lucide="lock" class="w-4 h-4"></i>
+          <span id="auth-btn-label" class="hidden sm:inline">Owner Login</span>
+        </button>
+
+        <button
           id="open-post-btn"
           type="button"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition"
@@ -409,6 +428,92 @@
     </div>
   </div>
 
+  <!-- Owner Login Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="auth-modal-title" class="text-lg font-bold text-slate-900">Owner Login</h2>
+            <p id="auth-modal-subtitle" class="text-xs text-slate-500">Sign in to post flats, delete listings, and view visit requests</p>
+          </div>
+        </div>
+        <button id="close-auth-modal" type="button" aria-label="Close login modal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Logged-out Form -->
+      <form id="auth-form" class="space-y-3">
+        <div id="auth-error" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" for="auth-email">Admin Email</label>
+          <input id="auth-email" type="email" required placeholder="owner@example.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" for="auth-password">Password</label>
+          <input id="auth-password" type="password" required placeholder="Enter your Supabase password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl outline-none focus:border-blue-500" />
+        </div>
+        <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition">
+          Sign In as Owner
+        </button>
+        <p class="text-[11px] text-slate-500 text-center">Create your owner account in Supabase under Authentication → Users.</p>
+      </form>
+
+      <!-- Logged-in Account View -->
+      <div id="auth-signed-in" class="hidden space-y-4">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-emerald-900">Signed in as Owner</p>
+            <p id="auth-user-email" class="text-xs text-emerald-700 truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button id="auth-open-visits-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+            View Visit Requests
+          </button>
+          <button id="auth-signout-btn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Visits Inbox Modal -->
+  <div id="visits-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Tenant Visit Requests</h2>
+          <p class="text-xs text-slate-500">Submitted from your live rental listings</p>
+        </div>
+        <button id="close-visits-modal" type="button" aria-label="Close visits modal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="visits-list" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal (replaces browser confirm) -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5">
+      <h2 class="text-base font-bold text-slate-900 mb-1">Delete this listing?</h2>
+      <p id="delete-modal-text" class="text-xs text-slate-500 mb-4">This will permanently remove the flat from your feed and map.</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancel-delete-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Cancel</button>
+        <button id="confirm-delete-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Delete Flat</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed top-20 right-4 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
 
@@ -689,7 +794,10 @@
       savedIds: loadSavedIds(),
       activeId: null,
       mobileView: 'feed',
-      modalPropertyId: null
+      modalPropertyId: null,
+      ownerUser: null,
+      visitRequests: [],
+      pendingDeleteId: null
     };
 
     // Currency formatters (Indian numbering system)
@@ -908,6 +1016,15 @@
                 >
                   WhatsApp
                 </a>
+                ${state.ownerUser ? `
+                <button
+                  type="button"
+                  data-delete-id="${prop.id}"
+                  aria-label="Delete listing"
+                  class="delete-listing-btn p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
+                >
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>` : ''}
               </div>
             </div>
           </article>
@@ -1079,6 +1196,13 @@
         return;
       }
 
+      const deleteBtn = e.target.closest('.delete-listing-btn');
+      if (deleteBtn) {
+        e.stopPropagation();
+        openDeleteModal(deleteBtn.dataset.deleteId);
+        return;
+      }
+
       const detailBtn = e.target.closest('.open-detail-btn');
       if (detailBtn) {
         e.stopPropagation();
@@ -1148,6 +1272,10 @@
     // Post Property modal (wired to Supabase listings + property-photos storage)
     const postModal = document.getElementById('post-modal');
     document.getElementById('open-post-btn').addEventListener('click', () => {
+      if (sb && !state.ownerUser) {
+        openAuthModal('Sign in as owner to publish a new flat');
+        return;
+      }
       postModal.classList.remove('hidden');
       if (window.lucide) window.lucide.createIcons();
     });
@@ -1223,13 +1351,217 @@
     });
 
     // =========================================================================
-    // 5. INITIAL RENDER & LIVE HYDRATION
+    // 5. OWNER AUTH, VISITS INBOX & DELETE LISTING
+    // =========================================================================
+    const authModal = document.getElementById('auth-modal');
+    const visitsModal = document.getElementById('visits-modal');
+    const deleteModal = document.getElementById('delete-modal');
+
+    function syncAuthUI() {
+      const loggedIn = Boolean(state.ownerUser);
+      const authBtn = document.getElementById('open-auth-btn');
+      const authLabel = document.getElementById('auth-btn-label');
+      const authIcon = document.getElementById('auth-btn-icon');
+      const visitsBtn = document.getElementById('open-visits-btn');
+
+      if (loggedIn) {
+        authLabel.textContent = 'Owner';
+        authIcon.setAttribute('data-lucide', 'user-check');
+        authBtn.classList.add('border-blue-200', 'bg-blue-50', 'text-blue-700');
+        authBtn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+        visitsBtn.classList.remove('hidden');
+        document.getElementById('auth-form').classList.add('hidden');
+        document.getElementById('auth-signed-in').classList.remove('hidden');
+        document.getElementById('auth-user-email').textContent = state.ownerUser.email || 'Authenticated Owner';
+        document.getElementById('auth-modal-title').textContent = 'Owner Account';
+        document.getElementById('auth-modal-subtitle').textContent = 'You can post flats, delete listings, and read visit requests';
+      } else {
+        authLabel.textContent = 'Owner Login';
+        authIcon.setAttribute('data-lucide', 'lock');
+        authBtn.classList.remove('border-blue-200', 'bg-blue-50', 'text-blue-700');
+        authBtn.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+        visitsBtn.classList.add('hidden');
+        document.getElementById('auth-form').classList.remove('hidden');
+        document.getElementById('auth-signed-in').classList.add('hidden');
+        document.getElementById('auth-modal-title').textContent = 'Owner Login';
+        document.getElementById('auth-modal-subtitle').textContent = 'Sign in to post flats, delete listings, and view visit requests';
+      }
+      if (window.lucide) window.lucide.createIcons();
+      renderFeed();
+    }
+
+    function openAuthModal(customSubtitle) {
+      document.getElementById('auth-error').classList.add('hidden');
+      if (customSubtitle && !state.ownerUser) {
+        document.getElementById('auth-modal-subtitle').textContent = customSubtitle;
+      }
+      authModal.classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    async function fetchVisitRequests() {
+      if (!sb || !state.ownerUser) return;
+      try {
+        const { data, error } = await sb
+          .from('visit_requests')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        state.visitRequests = Array.isArray(data) ? data : [];
+        document.getElementById('visits-count').textContent = String(state.visitRequests.length);
+      } catch (err) {
+        // Ignore if table not yet populated
+      }
+    }
+
+    function renderVisitsList() {
+      const container = document.getElementById('visits-list');
+      if (!state.visitRequests.length) {
+        container.innerHTML = '<div class="text-center py-8 text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-100">No visit requests yet.</div>';
+        return;
+      }
+      container.innerHTML = state.visitRequests.map(req => {
+        const prop = state.listings.find(p => p.id === req.listing_id);
+        const propTitle = prop ? prop.title : 'Rental Listing';
+        const cleanPhone = String(req.phone || '').replace(/[^0-9]/g, '');
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">${req.name}</p>
+              <p class="text-xs text-slate-600 truncate">${propTitle}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Visit Date: <strong>${req.visit_date}</strong> • ${req.phone}</p>
+            </div>
+            <a href="https://wa.me/${cleanPhone}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              WhatsApp
+            </a>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openDeleteModal(id) {
+      const prop = state.listings.find(p => p.id === id);
+      if (!prop) return;
+      state.pendingDeleteId = id;
+      document.getElementById('delete-modal-text').textContent = `Permanently remove "${prop.title}" (${prop.locality}) from your feed and map?`;
+      deleteModal.classList.remove('hidden');
+    }
+
+    document.getElementById('open-auth-btn').addEventListener('click', () => openAuthModal());
+    document.getElementById('close-auth-modal').addEventListener('click', () => authModal.classList.add('hidden'));
+    authModal.addEventListener('click', e => {
+      if (e.target.id === 'auth-modal') authModal.classList.add('hidden');
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!sb) return;
+      const errBox = document.getElementById('auth-error');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+
+      errBox.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Signing in...';
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        state.ownerUser = data.user;
+        e.target.reset();
+        authModal.classList.add('hidden');
+        syncAuthUI();
+        await fetchVisitRequests();
+        showToast('Signed in as Owner. You can now manage flats.');
+      } catch (err) {
+        errBox.textContent = err && err.message ? err.message : 'Invalid email or password.';
+        errBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign In as Owner';
+      }
+    });
+
+    document.getElementById('auth-signout-btn').addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+      state.ownerUser = null;
+      state.visitRequests = [];
+      authModal.classList.add('hidden');
+      syncAuthUI();
+      showToast('Signed out');
+    });
+
+    document.getElementById('open-visits-btn').addEventListener('click', async () => {
+      await fetchVisitRequests();
+      renderVisitsList();
+      visitsModal.classList.remove('hidden');
+    });
+    document.getElementById('auth-open-visits-btn').addEventListener('click', async () => {
+      authModal.classList.add('hidden');
+      await fetchVisitRequests();
+      renderVisitsList();
+      visitsModal.classList.remove('hidden');
+    });
+    document.getElementById('close-visits-modal').addEventListener('click', () => visitsModal.classList.add('hidden'));
+    visitsModal.addEventListener('click', e => {
+      if (e.target.id === 'visits-modal') visitsModal.classList.add('hidden');
+    });
+
+    document.getElementById('cancel-delete-btn').addEventListener('click', () => {
+      state.pendingDeleteId = null;
+      deleteModal.classList.add('hidden');
+    });
+    deleteModal.addEventListener('click', e => {
+      if (e.target.id === 'delete-modal') {
+        state.pendingDeleteId = null;
+        deleteModal.classList.add('hidden');
+      }
+    });
+    document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+      const id = state.pendingDeleteId;
+      if (!id) return;
+      const btn = document.getElementById('confirm-delete-btn');
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      try {
+        if (sb && !String(id).startsWith('prop-')) {
+          const { error } = await sb.from('listings').delete().eq('id', id);
+          if (error) throw error;
+        }
+        state.listings = state.listings.filter(p => p.id !== id);
+        state.savedIds.delete(id);
+        persistSavedIds(state.savedIds);
+        hideMapPreview();
+        deleteModal.classList.add('hidden');
+        state.pendingDeleteId = null;
+        renderFeed();
+        showToast('Listing deleted');
+      } catch (err) {
+        showToast('Delete failed — check your Supabase delete policy.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Delete Flat';
+      }
+    });
+
+    // =========================================================================
+    // 6. INITIAL RENDER & LIVE HYDRATION
     // =========================================================================
     renderFeed();
     applyMobileView();
     fitMapToListings();
     if (sb) {
       fetchListingsFromSupabase();
+      sb.auth.getSession().then(({ data }) => {
+        state.ownerUser = data && data.session ? data.session.user : null;
+        syncAuthUI();
+        if (state.ownerUser) fetchVisitRequests();
+      });
+      sb.auth.onAuthStateChange((_event, session) => {
+        state.ownerUser = session ? session.user : null;
+        syncAuthUI();
+        if (state.ownerUser) fetchVisitRequests();
+      });
     } else {
       updateDbStatusBadge('demo');
     }
