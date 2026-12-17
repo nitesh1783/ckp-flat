@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gharkhojo ckp</title>
+  <title>NestMap — Split Map + Feed Flat & House Rentals</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -84,22 +84,31 @@
         </div>
       </div>
 
-      <!-- Search Input -->
+      <!-- Search Input with Voice Mic -->
       <div class="flex-1 max-w-md relative">
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input
           id="search-input"
           type="text"
-          placeholder="Search Railway Colony, 2 BHK, Pawan Chowk..."
-          class="w-full pl-9 pr-8 py-2 text-sm bg-slate-100 border border-transparent focus:border-blue-500 focus:bg-white rounded-full outline-none transition"
+          placeholder="Search or speak: '2 BHK under 9000 near station'..."
+          class="w-full pl-9 pr-16 py-2 text-sm bg-slate-100 border border-transparent focus:border-blue-500 focus:bg-white rounded-full outline-none transition"
         />
         <button
           id="clear-search-btn"
           type="button"
           aria-label="Clear search"
-          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5"
+          class="hidden absolute right-10 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1"
         >
           <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+        <button
+          id="voice-search-btn"
+          type="button"
+          aria-label="Voice search in English or Hindi"
+          title="Voice search (English / Hindi)"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-200 transition"
+        >
+          <i id="voice-mic-icon" data-lucide="mic" class="w-4 h-4"></i>
         </button>
       </div>
 
@@ -143,6 +152,33 @@
           <span class="hidden sm:inline">Post Flat</span>
           <span class="sm:hidden">Post</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Voice Search Listening & Bilingual Helper Bar -->
+    <div id="voice-bar" class="hidden border-t border-blue-100 bg-blue-50/90">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="voice-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+          <p id="voice-status-text" class="text-xs font-medium text-slate-800 truncate">Listening... try "2 BHK under 9000 near Station" or "Purani Basti me 1 BHK"</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="voice-lang-btn" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-blue-200 text-blue-700 hover:bg-blue-100 transition">
+            Lang: EN / Hinglish
+          </button>
+          <button type="button" data-sample-voice="2 BHK under 9000 near Railway Colony" class="sample-voice-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+            "2 BHK under 9k"
+          </button>
+          <button type="button" data-sample-voice="Station ke paas sasta 1 BHK furnished" class="sample-voice-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+            "Station 1 BHK"
+          </button>
+          <button type="button" data-sample-voice="Chandmari Road me independent house" class="sample-voice-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+            "Chandmari House"
+          </button>
+          <button id="close-voice-bar" type="button" aria-label="Close voice bar" class="p-1 text-slate-500 hover:text-slate-800">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1137,6 +1173,228 @@
       state.search = '';
       clearSearchBtn.classList.add('hidden');
       renderFeed();
+    });
+
+    // =========================================================================
+    // SMART BILINGUAL VOICE SEARCH (English + Hindi + Hinglish NLP Parser)
+    // =========================================================================
+    let voiceLang = 'en-IN';
+    let recognition = null;
+    let isListening = false;
+
+    function syncFilterControlsUI() {
+      document.querySelectorAll('.type-chip').forEach(c => {
+        const on = c.dataset.type === state.typeFilter;
+        c.classList.toggle('bg-slate-900', on);
+        c.classList.toggle('text-white', on);
+        c.classList.toggle('bg-slate-100', !on);
+        c.classList.toggle('text-slate-700', !on);
+      });
+      document.getElementById('rent-slider').value = String(state.maxRent);
+      document.getElementById('rent-label').textContent = formatShortPin(state.maxRent);
+      document.getElementById('furnishing-select').value = state.furnishingFilter;
+      document.getElementById('sort-select').value = state.sortBy;
+      searchInput.value = state.search;
+      clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
+    }
+
+    function applySmartRentalQuery(rawTranscript) {
+      const text = String(rawTranscript || '').trim();
+      if (!text) return;
+      const q = text.toLowerCase();
+      const applied = [];
+
+      // Reset filters cleanly before applying parsed intent
+      state.typeFilter = 'all';
+      state.furnishingFilter = 'all';
+      state.maxRent = 25000;
+      state.sortBy = 'recommended';
+      state.onlySaved = false;
+      state.search = '';
+
+      // 1. Property type (English, Hinglish, Hindi Devanagari)
+      if (/(\bhouse\b|\bghar\b|\bmakan\b|\bmakaan\b|\bindependent\b|\bduplex\b|घर|मकान|बंगला)/i.test(q)) {
+        state.typeFilter = 'House';
+        applied.push('House');
+      } else if (/(\b3\s*bhk\b|\bthree\s*bhk\b|\bteen\s*bhk\b|तीन\s*bhk|तीन\s*कमरा|3\s*room)/i.test(q)) {
+        state.typeFilter = '3 BHK';
+        applied.push('3 BHK');
+      } else if (/(\b2\s*bhk\b|\btwo\s*bhk\b|\bdo\s*bhk\b|दो\s*bhk|दो\s*कमरा|2\s*room)/i.test(q)) {
+        state.typeFilter = '2 BHK';
+        applied.push('2 BHK');
+      } else if (/(\b1\s*bhk\b|\bone\s*bhk\b|\bek\s*bhk\b|एक\s*bhk|एक\s*कमरा|1\s*room|\bstudio\b)/i.test(q)) {
+        state.typeFilter = '1 BHK';
+        applied.push('1 BHK');
+      }
+
+      // 2. Budget / Max rent ("under 9000", "9k", "10 hazar", "10 हजार", "8,500 ke andar")
+      let parsedRent = null;
+      const kMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:k\b|hazar|hazaar|thousand|हजार|हज़ार)/i);
+      if (kMatch) {
+        parsedRent = Math.round(parseFloat(kMatch[1]) * 1000);
+      } else {
+        const numMatch = q.match(/(?:under|below|max|upto|up to|less than|₹|rs\.?|budget|andar|अंदर|तक)?\s*(\d{4,5})/i);
+        if (numMatch) parsedRent = parseInt(numMatch[1], 10);
+      }
+      if (parsedRent && parsedRent >= 2000 && parsedRent <= 50000) {
+        state.maxRent = Math.min(25000, Math.max(3000, Math.ceil(parsedRent / 500) * 500));
+        applied.push(`Under ${formatShortPin(state.maxRent)}`);
+      }
+
+      // 3. Furnishing
+      if (/(semi[\s-]*furnished|आधा\s*फर्निश्ड)/i.test(q)) {
+        state.furnishingFilter = 'Semi-Furnished';
+        applied.push('Semi-Furnished');
+      } else if (/(unfurnished|without\s*furniture|\bkhali\b|खाली)/i.test(q)) {
+        state.furnishingFilter = 'Unfurnished';
+        applied.push('Unfurnished');
+      } else if (/(furnished|furniture|फर्निश्ड)/i.test(q)) {
+        state.furnishingFilter = 'Furnished';
+        applied.push('Furnished');
+      }
+
+      // 4. Sort intent
+      if (/(cheapest|lowest|budget|\bsasta\b|सस्ता|kam\s*rent|कम\s*किराया)/i.test(q)) {
+        state.sortBy = 'rent-asc';
+        applied.push('Lowest Rent');
+      } else if (/(biggest|largest|\bbada\b|बड़ा)/i.test(q)) {
+        state.sortBy = 'area-desc';
+        applied.push('Largest Area');
+      }
+
+      // 5. Chakradharpur localities (English + Hindi + Hinglish)
+      const localityMap = [
+        { pattern: /(railway\s*colony|रेलवे\s*कॉलोनी|\bdrm\b)/i, value: 'Railway Colony' },
+        { pattern: /(pawan\s*chowk|main\s*road|पवन\s*चौक|मेन\s*रोड|market|bazar|बाजार)/i, value: 'Main Road' },
+        { pattern: /(station|junction|स्टेशन|\bckp\b)/i, value: 'Station Road' },
+        { pattern: /(chandmari|चांदमारी)/i, value: 'Chandmari Road' },
+        { pattern: /(potka|chaibasa|पोटका|चाईबासा)/i, value: 'Potka' },
+        { pattern: /(purani\s*basti|पुरानी\s*बस्ती|\bbasti\b)/i, value: 'Purani Basti' }
+      ];
+      for (const loc of localityMap) {
+        if (loc.pattern.test(q)) {
+          state.search = loc.value;
+          applied.push(loc.value);
+          break;
+        }
+      }
+
+      // If no structured filters matched, fall back to direct text search
+      if (applied.length === 0) {
+        state.search = text;
+        applied.push(`"${text}"`);
+      }
+
+      syncFilterControlsUI();
+      renderFeed();
+      const filtered = getFilteredListings();
+      if (filtered.length > 0) {
+        const bounds = L.latLngBounds(filtered.map(p => [p.lat, p.lng]));
+        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 });
+      }
+      showToast('Voice filter applied: ' + applied.join(' • '));
+    }
+
+    // Also allow pressing Enter in the search input to run smart bilingual parsing
+    searchInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applySmartRentalQuery(searchInput.value);
+      }
+    });
+
+    const voiceBtn = document.getElementById('voice-search-btn');
+    const voiceBar = document.getElementById('voice-bar');
+    const voiceStatusText = document.getElementById('voice-status-text');
+    const voiceDot = document.getElementById('voice-dot');
+    const voiceLangBtn = document.getElementById('voice-lang-btn');
+
+    function setVoiceVisualState(listening, message) {
+      isListening = listening;
+      voiceBtn.classList.toggle('bg-rose-100', listening);
+      voiceBtn.classList.toggle('text-rose-600', listening);
+      voiceBtn.classList.toggle('animate-pulse', listening);
+      voiceDot.classList.toggle('bg-rose-500', listening);
+      voiceDot.classList.toggle('animate-pulse', listening);
+      voiceDot.classList.toggle('bg-blue-500', !listening);
+      if (message) voiceStatusText.textContent = message;
+    }
+
+    function stopVoiceRecognition() {
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      setVoiceVisualState(false, 'Tap mic to speak or pick a quick Hindi/English query:');
+    }
+
+    function startVoiceRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      voiceBar.classList.remove('hidden');
+      if (!SpeechRec) {
+        setVoiceVisualState(false, 'Browser mic unavailable here — tap a quick query or type & press Enter:');
+        return;
+      }
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = voiceLang;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          setVoiceVisualState(true, voiceLang === 'hi-IN'
+            ? 'सुन रहा हूँ... बोलें: "स्टेशन के पास 2 BHK 9 हजार के अंदर"'
+            : 'Listening... try "2 BHK under 9000 near Railway Colony"');
+        };
+
+        recognition.onresult = event => {
+          const result = event.results[event.results.length - 1];
+          const transcript = result[0].transcript;
+          voiceStatusText.textContent = `Heard: "${transcript}"`;
+          if (result.isFinal) {
+            setVoiceVisualState(false, `Applied: "${transcript}"`);
+            applySmartRentalQuery(transcript);
+          }
+        };
+
+        recognition.onerror = () => {
+          setVoiceVisualState(false, 'Mic permission blocked or unavailable — tap a quick query or type & press Enter:');
+        };
+
+        recognition.onend = () => {
+          if (isListening) setVoiceVisualState(false);
+        };
+
+        recognition.start();
+      } catch (err) {
+        setVoiceVisualState(false, 'Mic unavailable in this preview — tap a quick query to test voice filters:');
+      }
+    }
+
+    voiceBtn.addEventListener('click', () => {
+      if (isListening) stopVoiceRecognition();
+      else startVoiceRecognition();
+    });
+
+    voiceLangBtn.addEventListener('click', () => {
+      voiceLang = voiceLang === 'en-IN' ? 'hi-IN' : 'en-IN';
+      voiceLangBtn.textContent = voiceLang === 'hi-IN' ? 'Lang: हिंदी (Hindi)' : 'Lang: EN / Hinglish';
+      if (isListening) {
+        stopVoiceRecognition();
+        startVoiceRecognition();
+      }
+    });
+
+    document.getElementById('close-voice-bar').addEventListener('click', () => {
+      stopVoiceRecognition();
+      voiceBar.classList.add('hidden');
+    });
+
+    document.querySelectorAll('.sample-voice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sample = btn.dataset.sampleVoice;
+        voiceStatusText.textContent = `Applied: "${sample}"`;
+        applySmartRentalQuery(sample);
+      });
     });
 
     document.getElementById('type-chips').addEventListener('click', e => {
